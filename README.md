@@ -1,4 +1,4 @@
-# BRBP: Certified Boolean Rule Sets by Branch-and-Price
+# BRBP: Optimal Boolean Rule Sets via Cover-Based Branch-and-Price
 
 [![Conference](https://img.shields.io/badge/CPAIOR%202027-In%20preparation-blue.svg)](#citation)
 [![Zenodo](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.24663059-1682D4.svg?logo=zenodo&logoColor=white)](https://doi.org/10.5281/zenodo.24663059)
@@ -7,7 +7,7 @@
 [![Choco](https://img.shields.io/badge/Choco--solver-6.0.1-4B8BBE.svg)](https://choco-solver.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Code accompanying the paper *Every Rule Has Its Price: Certified Boolean Rule Sets by Branch-and-Price*
+Code accompanying the paper *Optimal Boolean Rule Sets via Cover-Based Branch-and-Price*
 (Quoc-Khang Tran and Samir Loudni). The supplementary material is available at
 [doi:10.5281/zenodo.24663059](https://doi.org/10.5281/zenodo.24663059).
 
@@ -216,7 +216,7 @@ skipped without it.
 ```bibtex
 @unpublished{tran2027brbp,
   author = {Tran, Quoc-Khang and Loudni, Samir},
-  title  = {Every Rule Has Its Price: Certified {B}oolean Rule Sets by Branch-and-Price},
+  title  = {Optimal {B}oolean Rule Sets via Cover-Based Branch-and-Price},
   note   = {In preparation for CPAIOR 2027},
   year   = {2026}
 }

@@ -1,7 +1,7 @@
 [project]
 name = "brbp"
 version = "1.0.0"
-description = "Certified Boolean rule sets by branch-and-price"
+description = "Optimal Boolean rule sets via cover-based branch-and-price"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
