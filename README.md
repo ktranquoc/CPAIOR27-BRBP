@@ -50,9 +50,10 @@ the structure of the pricing problem.
 │   │   ├── learn/                 # DNF learner on top of DNFCover (search strategies, dominance, bounds,
 │   │   │                          #   regularization path)
 │   │   ├── pricing/               # Pricing server used by the Python package (brbp.pricing.PricingServer)
-│   │   └── experiments/           # Command line of the experiments (brbp.experiments.Bench): one pricing
-│   │                              #   problem solved by DNFCover, regularization path, nested cross-validation
-│   │                              #   of the 0/1-loss DNF baseline
+│   │   └── experiments/           # Command line of the experiments (brbp.experiments.Bench): exact DNF
+│   │                              #   learning on the whole data (compare), one pricing problem solved by
+│   │                              #   DNFCover, regularization path, nested cross-validation of the 0/1-loss
+│   │                              #   DNF baseline
 │   └── test/java/                 # JUnit tests
 ├── data/                          # Benchmark datasets (see below)
 ├── pyproject.toml                 # Python package specification

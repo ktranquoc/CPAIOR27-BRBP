@@ -32,6 +32,10 @@ import java.util.Random;
  * </pre>
  * Commands:
  * <ul>
+ *   <li>{@code compare}: learns a DNF of at most {@code --rules} rules on the whole data with each encoding of
+ *       {@code --enc} ({@code global}, {@code decomp}, {@code per-rule}; default both of the first two) and each view of
+ *       {@code --views}, with {@code --merge} (identical rows merged, weighted by their numbers of positive and negative
+ *       examples) and {@code --show} (prints the DNF); one CSV line per run (see {@link #HEADER});</li>
  *   <li>{@code export}: writes a vocabulary of parameterised literals as a binary item matrix
  *       ({@link PricingServer}, command {@code export});</li>
  *   <li>{@code pricing}: one column-generation pricing problem solved by DNFCover with K = 1 (see {@link #pricing});</li>
@@ -78,12 +82,13 @@ public final class Bench {
     public static void main(String[] args) throws IOException {
         Locale.setDefault(Locale.ROOT);
         if (args.length == 0) {
-            System.err.println("usage: Bench export|pricing|pricing-server|path|nestedcv [options] (see the class javadoc)");
+            System.err.println("usage: Bench compare|export|pricing|pricing-server|path|nestedcv [options] (see the class javadoc)");
             System.exit(2);
         }
         Bench b = new Bench(args);
         switch (args[0]) {
             case "export" -> PricingServer.main(args);
+            case "compare" -> b.compare();
             case "pricing" -> b.pricing();
             case "pricing-server" -> {
                 String[] a = args.clone();
@@ -150,6 +155,52 @@ public final class Bench {
             }
             default -> throw new IllegalArgumentException("unknown view " + view);
         };
+    }
+
+    /** Columns of the lines printed by {@link #compare}. */
+    private static final String HEADER = "dataset,view,encoding,K,literals_pool,examples,examples_merged,objective,"
+            + "errors,fp,fn,literals,rules,optimal,time_s,nodes,fails,solutions";
+
+    private static List<DNFCover.Encoding> encodings(String s) {
+        List<DNFCover.Encoding> l = new ArrayList<>();
+        for (String e : s.split(",")) {
+            l.add(e.startsWith("g") ? DNFCover.Encoding.GLOBAL
+                    : e.startsWith("p") ? DNFCover.Encoding.PER_RULE : DNFCover.Encoding.DECOMPOSITION);
+        }
+        return l;
+    }
+
+    private static String row(String dataset, String view, DNFCover.Encoding enc, int k, CoverData data, int merged,
+                              LearnedDNF r) {
+        return String.format("%s,%s,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%.3f,%d,%d,%d", dataset, view, enc, k,
+                data.nbLiterals(), data.nbExamples(), merged, r.objective(), r.errors(), r.falsePositives(),
+                r.falseNegatives(), r.nbLiterals(), r.nbRules(), r.optimal(), r.timeSec(), r.nodes(), r.fails(),
+                r.solutions());
+    }
+
+    /**
+     * Exact DNF learning on the whole data (the "DNFCover beyond pricing" experiment): for every view of
+     * {@code --views} and encoding of {@code --enc}, learns a DNF of at most {@code --rules} rules minimising the
+     * objective of {@link #learnerConfig} and prints one line of {@link #HEADER}.
+     */
+    private void compare() throws IOException {
+        Dataset d = dataset();
+        DNFLearner.Config cfg = learnerConfig();
+        System.out.println(HEADER);
+        for (String view : get("views", "chains,items").split(",")) {
+            Vocabulary voc = vocabulary(d, view, d.allRows());
+            CoverData full = voc.coverData(d, d.allRows());
+            CoverData data = has("merge") ? full.mergeDuplicates() : full;
+            for (DNFCover.Encoding enc : encodings(get("enc", "global,decomp"))) {
+                DNFLearner.Config c = cfg.copy();
+                c.encoding = enc;
+                LearnedDNF r = DNFLearner.learn(data, c);
+                System.out.println(row(d.name(), view, enc, c.maxRules, full, data.nbExamples(), r));
+                if (has("show")) {
+                    System.out.print(r.describe(data));
+                }
+            }
+        }
     }
 
     private DNFLearner.Config learnerConfig() {
