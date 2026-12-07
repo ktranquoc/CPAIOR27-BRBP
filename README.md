@@ -47,8 +47,12 @@ the structure of the pricing problem.
 │   ├── main/java/brbp/            # Java library (Choco 6)
 │   │   ├── cover/                 # The global constraint DNFCover and its propagator
 │   │   ├── data/                  # Datasets, vocabularies of parameterized literals, threshold candidates
-│   │   ├── learn/                 # DNF learner on top of DNFCover (search strategies, dominance, bounds)
-│   │   └── pricing/               # Pricing server used by the Python package (brbp.pricing.PricingServer)
+│   │   ├── learn/                 # DNF learner on top of DNFCover (search strategies, dominance, bounds,
+│   │   │                          #   regularization path)
+│   │   ├── pricing/               # Pricing server used by the Python package (brbp.pricing.PricingServer)
+│   │   └── experiments/           # Command line of the experiments (brbp.experiments.Bench): one pricing
+│   │                              #   problem solved by DNFCover, regularization path, nested cross-validation
+│   │                              #   of the 0/1-loss DNF baseline
 │   └── test/java/                 # JUnit tests
 ├── data/                          # Benchmark datasets (see below)
 ├── pyproject.toml                 # Python package specification
