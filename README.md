@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/brbp_logo.jpg" alt="BRBP Logo" width="460">
+</p>
+
 # BRBP: Optimal Boolean Rule Sets via Cover-Based Branch-and-Price
 
 [![Conference](https://img.shields.io/badge/CPAIOR%202027-In%20preparation-blue.svg)](#citation)
@@ -55,6 +59,8 @@ the structure of the pricing problem.
 │   │                              #   DNFCover, regularization path, nested cross-validation of the 0/1-loss
 │   │                              #   DNF baseline
 │   └── test/java/                 # JUnit tests
+├── assets/                        # Logo and documentation assets
+│   └── brbp_logo.jpg              # Project logo
 ├── data/                          # Benchmark datasets (see below)
 ├── pyproject.toml                 # Python package specification
 └── pom.xml                        # Maven project descriptor
