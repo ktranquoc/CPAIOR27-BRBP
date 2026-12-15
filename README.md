@@ -15,6 +15,8 @@ Code accompanying the paper *Optimal Boolean Rule Sets via Cover-Based Branch-an
 (Quoc-Khang Tran and Samir Loudni). The supplementary material is available at
 [doi:10.5281/zenodo.24663059](https://doi.org/10.5281/zenodo.24663059).
 
+**TL;DR:** Generator search and the new global constraint `DNFCover` give exact pricing for branch-and-price, which certifies optimal Boolean rule sets over Boolean and numerical data with a median $173\times$ pricing speedup over integer programming.
+
 ## News
 
 * **[2026]** Paper in preparation for **CPAIOR 2027**; source code and supplementary material archived on Zenodo ([doi:10.5281/zenodo.24663059](https://doi.org/10.5281/zenodo.24663059)).
