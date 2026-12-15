@@ -21,19 +21,26 @@ Code accompanying the paper *Optimal Boolean Rule Sets via Cover-Based Branch-an
 
 ## Highlights
 
-* **Certified Optimality and Bounds:** Minimizes Hamming loss plus a rule-complexity penalty ($1 + |c|$), returning both the rule set and a certified lower bound over all conjunctions of at most $k$ literals.
-* **Column Generation with Generator Pricing:** Solves the master problem via column generation and searches over generator itemsets for Boolean and categorical features.
-* **Parameterized Literals via `DNFCover`:** Learns thresholds, negations, and attribute differences on numerical data using the global constraint `DNFCover` in Choco 6 (`brbp.cover.DNFCover`), combining fast generator search with exact CP pricing.
-* **Structure-Preserving Branch-and-Price:** Closes the remaining gap using branching rules that preserve the pricing problem structure, with optional $\chi^2$ tie-breaking.
+* **Certified Optimality and Bounds:** Minimizes the Hamming loss plus a complexity penalty $\gamma\,(1 + |c|)$ per rule $c$, returning both the rule set and a certified lower bound over all conjunctions of at most $k$ literals.
+* **Exact Pricing over Generators:** Solves the master problem by column generation; on Boolean data, pricing is a bounded bitset search over generators (shortest itemsets of their cover) with reduced-cost bounds for supersets.
+* **Parameterized Literals via `DNFCover`:** Represents each threshold family by one integer variable and prices thresholds, negations and pairwise relations between numerical attributes with the global constraint `DNFCover` in Choco 6 (`brbp.cover.DNFCover`); hybrid pricing runs the generator search first and CP pricing when it is inconclusive.
+* **Cover-Based Branch-and-Price:** Branches on row coverage, then on cover classes, so that the pricing problem keeps its structure at every node, and certifies node bounds under a pricing tolerance. Ties between rule sets of equal objective can optionally be broken by $\chi^2$ (a code option, not used in the paper).
 
 ## Abstract
 
-BRBP learns a rule set in disjunctive normal form that minimizes the Hamming loss plus a complexity penalty,
-and returns, together with the rule set, a lower bound on the optimum over all conjunctions of at most $k$
-literals. The master problem is solved by column generation; pricing searches over generator itemsets for
-Boolean features, or over parameterized literals (thresholds of numerical attributes) with the global
-constraint `DNFCover` in Choco; branch-and-price closes the remaining gap with branching rules that preserve
-the structure of the pricing problem.
+Boolean rule sets are interpretable classifiers expressed as disjunctions of conjunctions. Column generation
+learns them over an exponential rule space, but integer-programming pricing limits scalability. BRBP exploits the
+weighted-cover structure of reduced costs with two exact pricing approaches: generator search with reduced-cost
+bounds for Boolean data, and a constraint programming model based on `DNFCover`, a global constraint on the
+weighted cover of a disjunction of conjunctions, for parameterized thresholds and relations between attributes.
+Both are embedded in branch-and-price with two structure-preserving branching rules, which certify optimal rule
+sets without full enumeration.
+
+On 16 CP4IM benchmarks, generator pricing achieves a median $173\times$ speedup over integer programming, and
+BRBP certifies 14 optima versus 7 for enumeration. On 56 numerical instances, hybrid pricing certifies 47 optima
+with six threads versus 31 for generator search alone. Across 21 datasets, BRBP achieves the best average accuracy
+rank among interpretable learners, while decision trees expressed as rule sets use 2.9 to 4.0 times as many
+literals.
 
 ## Contents
 
@@ -71,6 +78,9 @@ the structure of the pricing problem.
 * Python 3.10 or later with NumPy, pandas and SciPy (SciPy provides HiGHS for the linear and integer
   programs).
 * A Java Development Kit 17 or later and Maven, for DNFCover and the pricing over parameterized literals.
+
+The experiments of the paper ran on an AMD EPYC 9275F (16 cores, 64 GB RAM) with Python 3.12, SciPy 1.18.1
+(HiGHS) and JDK 25, on one thread unless stated otherwise.
 
 ```bash
 pip install -e .
@@ -155,7 +165,7 @@ The final line is printed by the persistent Java pricing process upon exit and s
 **How hybrid pricing works:**
 
 * **Two-stage pricing:** Each pricing call first runs generator search for 1 second (`cap`); if it neither finds an improving rule nor completes, the pricing problem is delegated to `DNFCover` in a persistent Java process.
-* **Certified tolerance:** `DNFCover` returns rules with reduced cost below `-tolerance` (default `1e-3`) or proves none exists; branch-and-price applies the same tolerance to keep node lower bounds valid.
+* **Certified tolerance:** the pricing tolerance $\zeta$ is $10^{-7}$ for the generator search (`PRICING_TOL`) and $10^{-3}$ for `DNFCover` (`tolerance`). The pricing server scales the dual weights by $s = 10^6$ (lower only when the scaled weights would overflow 32-bit integers) and rounds them so that a rounded reduced cost never exceeds the true one; `DNFCover` returns rules with reduced cost below $-\zeta$ or proves none exists, and branch-and-price accounts for $\zeta$ in its valid node bounds.
 * **Literal generation:** `cuts` controls candidate thresholds (`"boundary"`, `"all"`, or `"qN"` for $N$ quantiles), while `negations` and `relations` add negated literals and differences between numerical attributes.
 
 ### 3. The global constraint `DNFCover` in Choco
@@ -181,21 +191,31 @@ The documentation follows the notation of the paper; the identifiers of the code
 
 | Paper | Python | Java |
 | :--- | :--- | :--- |
-| row $t$, rows $T$, positives $P$, negatives $Z$ | row index, `y` | example `e`, `nbExamples()` |
-| conjunction (rule) $c$, length bound $k$ | clause, `max_len` | |
-| pool column weight $w_c$, slack $\xi_t$ | `w`, `xi` | |
+| row $t$, rows $T$, positives $P$, negatives $Z$, labels $y_t$ | row index, `y` | example `e`, `nbExamples()` |
+| item set $I$, conjunction (rule) $c$, cover $\mathrm{cov}(c)$, length bound $k$ | items, clause, cover bitset, `max_len` | |
+| covered negatives $n(c)$, column cost $\kappa(c) = n(c) + \gamma\,(1 + \lvert c \rvert)$ | | |
+| master: column weight $w_c$, slack $\xi_t$ | `w`, `xi` | |
 | complexity weight $\gamma$, reduced cost $\mathrm{rc}(c)$ | `gamma`, `rc` | `lambda` in `RuleLocalSearch` |
-| pricing weight $a_t$, duals $\mu_t$ | `weight`, `u` / `mu` | `w_t` in the pricing server |
-| valid node bound: $D$, $\varepsilon$, $E$, $M$ | `s`, `eps`, `const`, `_big_m` | |
+| duals $\mu_t$, pricing weight $a_t$ ($-\mu_t$ on a positive row, $1$ on a negative row) | `u` / `mu`, `weight` | `w_t` in the pricing server |
+| gain and cost weights $\omega^+$, $\omega^-$ ($\omega_t^+ = \max(0, -a_t)$, $\omega_t^- = \max(0, a_t)$) | | `wPos`, `wNeg` (scaled integers) |
+| generator search: tail $\Lambda$, cost rows $T^-$, best reduced cost $\rho^*$, bound $\underline{\rho}$ | `tail`, `cutoff()` in `colgen.price_weighted` | |
+| node $N$: required and forbidden rows $R_N^+$, $R_N^-$ | `_Node.covered`, `_Node.uncovered` | |
+| node $N$: forced and forbidden covers $\mathcal{C}_N^+$, $\mathcal{C}_N^-$; node language $\mathcal{L}_N$ | `_Node.forced`, `_Node.forbidden` | |
+| shortest representative $c_C$ of a cover $C$ | the pool's clause of cover $C$ | |
+| valid node bound $LB_N$: $D$, $\varepsilon$, $E$, $M$ | `s`, `eps`, `const`, `_big_m` | |
+| pricing tolerance $\zeta$, scale $s$ | `PRICING_TOL`, `tolerance` | `scale` in the pricing server |
+| parameterized literal $j \in J$, parameter $\theta_j \in \{0, \dots, d_j\}$ ($d_j$: literal unused), use $u_j$ | | `j`, `theta[0][j]` (one rule), `top[j]` |
+| entry index $\iota_j(t)$, cover $\mathrm{cov}_j(v) = \{t : \iota_j(t) \le v\}$ | | `literal(j).entry(e)` |
 | rule slot $q$, number of rules $K$ | | index `k`, `nbRules` |
-| literal $j \in J$, parameter $\theta_{qj}$, unused value $d_j$ | | `j`, `theta[k][j]`, `top` / `top[j]` |
-| entry index $e_j(t)$ | | `literal(j).entry(e)` |
-| activation $A_q$ | | `active[k]` |
+| parameter $\theta_q^j$ of literal $j$ in rule $q$, activation $A_q$ | | `theta[k][j]`, `active[k]` |
 | gain $G$, cost $L$, per rule $G_q$, $L_q$ | | `pos`, `neg`, `posRule[k]`, `negRule[k]` |
-| weights $\omega^+$, $\omega^-$, bit slices $T^{(i)}$ | | `wPos`, `wNeg`, `posSlices`, `negSlices` |
+| bit slices $T^{(i)}$ of the weights | | `posSlices`, `negSlices` |
 | kernels, envelopes $\mathcal{K}_q$, $\mathcal{E}_q$; union $U$ | | `kr[k]`, `ev[k]` |
-| filtering rules R1 to R4 | | `PropDNFCover` (R2: envelope rules, R3: kernel rules) |
-| dominance rule "Loosest useful thresholds" | | `PropDominance`, rule (D) |
+| filtering rules R1 to R4 (Proposition 3) | | `PropDNFCover` (R2: envelope rules, R3: kernel rules) |
+| dominance rule "Loosest useful thresholds" (Proposition 4) | | `PropDominance`, rule (D) |
+
+Note that the rule slot $q$ of the paper is the index `k` in the Java code, while $k$ in the paper is the length
+bound (`max_len`).
 
 ## Data
 
