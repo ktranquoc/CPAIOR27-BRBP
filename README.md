@@ -4,7 +4,7 @@
 
 # BRBP: Optimal Boolean Rule Sets via Cover-Based Branch-and-Price
 
-[![Conference](https://img.shields.io/badge/CPAIOR%202027-In%20preparation-blue.svg)](#citation)
+[![Conference](https://img.shields.io/badge/CPAIOR%202027-Submitted-blue.svg)](#citation)
 [![Zenodo](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.24663059-1682D4.svg?logo=zenodo&logoColor=white)](https://doi.org/10.5281/zenodo.24663059)
 [![Python](https://img.shields.io/badge/Python-%E2%89%A53.10-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![Java](https://img.shields.io/badge/Java-%E2%89%A517-ED8B00.svg?logo=openjdk&logoColor=white)](https://openjdk.org/)
@@ -19,7 +19,7 @@ Code accompanying the paper *Optimal Boolean Rule Sets via Cover-Based Branch-an
 
 ## News
 
-* **[2026]** Paper in preparation for **CPAIOR 2027**; source code and supplementary material archived on Zenodo ([doi:10.5281/zenodo.24663059](https://doi.org/10.5281/zenodo.24663059)).
+* **[December 2026]** Paper submitted to **CPAIOR 2027**; source code and supplementary material archived on Zenodo ([doi:10.5281/zenodo.24663059](https://doi.org/10.5281/zenodo.24663059)).
 
 ## Highlights
 
@@ -250,7 +250,7 @@ skipped without it.
 @unpublished{tran2027brbp,
   author = {Tran, Quoc-Khang and Loudni, Samir},
   title  = {Optimal {B}oolean Rule Sets via Cover-Based Branch-and-Price},
-  note   = {In preparation for CPAIOR 2027},
+  note   = {Submitted to CPAIOR 2027},
   year   = {2026}
 }
 ```
